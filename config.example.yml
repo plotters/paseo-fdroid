@@ -5,7 +5,7 @@
 #     -keyalg RSA -keysize 4096 -validity 36500 -storepass <pw> -keypass <pw> \
 #     -dname "CN=Paseo F-Droid Repo, OU=Paseo, O=Paseo, C=NL"
 repo_name: "Paseo (GMS-free)"
-repo_icon: fdroid-icon.png
+repo_icon: icon.png
 repo_url: "https://plotters.github.io/paseo-fdroid/fdroid/repo"
 repo_description: "GMS-free Paseo (sh.paseo) builds for Sailfish OS App Support and de-Googled devices"
 archive_older: 3

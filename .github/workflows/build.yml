@@ -73,6 +73,16 @@ jobs:
           APP_VARIANT: "production"
         run: npx expo prebuild --platform android --clean --non-interactive
 
+      - name: Strip native debug symbols from release APKs
+        working-directory: paseo/packages/app/android
+        run: |
+          # debug symbols alone pushed the APKs past GitHub's 100 MB file limit
+          cat >> app/build.gradle <<'EOF'
+          android {
+            ndk { debugSymbolLevel 'none' }
+          }
+          EOF
+
       - name: Install platform and NDK required by the generated project
         working-directory: paseo/packages/app/android
         run: |
@@ -96,7 +106,9 @@ jobs:
           BT=$(ls "$ANDROID_SDK_ROOT/build-tools" | sort -V | tail -1)
           mkdir -p "$GITHUB_WORKSPACE/out"
           for abi in ${ABIS//,/ }; do
-            ./gradlew assembleRelease -PreactNativeArchitectures="$abi"
+            ./gradlew assembleRelease -PreactNativeArchitectures="$abi" \
+              -Pandroid.enableMinifyInReleaseBuilds=true \
+              -Pandroid.enableShrinkResourcesInReleaseBuilds=true
             apk=$(ls app/build/outputs/apk/release/app-"$abi"-release.apk 2>/dev/null || ls app/build/outputs/apk/release/app-release.apk)
             vc=$("$ANDROID_SDK_ROOT/build-tools/$BT/aapt2" dump badging "$apk" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")
             "$ANDROID_SDK_ROOT/build-tools/$BT/apksigner" sign \
@@ -148,13 +160,20 @@ jobs:
           chmod 600 config.yml keystore.p12
 
       - name: Index and sign the repo
-        run: fdroid update
+        run: |
+          # fdroidserver's v2 index expects the icon at <repo>/icons/icon.png and
+          # <archive>/icons/icon.png
+          mkdir -p fdroid/repo/icons fdroid/archive/icons
+          cp fdroid-icon.png fdroid/repo/icons/icon.png
+          cp fdroid-icon.png fdroid/archive/icons/icon.png
+          fdroid update
 
       - name: Commit and push the index
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add fdroid/repo fdroid/archive
+          git add fdroid/repo
+          git add fdroid/archive 2>/dev/null || true
           git commit -m "chore: update F-Droid repo index [skip ci]" || echo "nothing to commit"
           git push
 
