@@ -21,8 +21,8 @@ the app runs come over the daemon WebSocket subscription.
 | `keystore.p12` | repo index signing key (gitignored, keep secret, never lose it) |
 | `.keystore-password` | keystore password (gitignored) |
 | `metadata/sh.paseo.yml` | app metadata shown in the F-Droid client |
-| `fdroid/repo/` | APKs + generated index (`index-v1.json`, `index.jar`, …) — this is what GitHub Pages serves |
-| `scripts/build-apks.sh` | builds one APK per ABI from a Paseo fork into `fdroid/repo/` |
+| `repo/` | APKs + generated index (`index-v1.json`, `index.jar`, …) — this is what GitHub Pages serves |
+| `scripts/build-apks.sh` | builds one APK per ABI from a Paseo fork into `repo/` |
 | `scripts/update-repo.sh` | runs `fdroid update` and prints the add-repo URL |
 | `scripts/print-url.sh` | prints repo URL + signing-cert fingerprint |
 
@@ -33,7 +33,7 @@ the app runs come over the daemon WebSocket subscription.
 3. In that repo's settings, enable **Pages → deploy from branch, root** (or `/docs` and adjust
    `serverwebroot` in `config.yml` accordingly).
 4. The Pages URL is already set in `config.yml`:
-   `repo_url: "https://plotters.github.io/paseo-fdroid/fdroid/repo"`
+   `repo_url: "https://plotters.github.io/paseo-fdroid/repo"`
 5. Keep `config.yml`, `keystore.p12`, `.keystore-password` out of git (already in `.gitignore`).
    If you automate with GitHub Actions, put the password in repo secrets instead.
 
@@ -43,7 +43,7 @@ the app runs come over the daemon WebSocket subscription.
 # on a machine with JDK 17+, Android SDK/NDK and Node 22+
 PASEO_SRC=/path/to/your/paseo-fork ./scripts/build-apks.sh        # x86_64 + arm64-v8a
 ./scripts/update-repo.sh                                            # index + sign (needs: pip install fdroidserver)
-# commit and push fdroid/repo → Pages serves the updated repo
+# commit and push repo → Pages serves the updated repo
 ```
 
 `ABIS="x86_64"` = Sailfish OS **emulator**; `ABIS="arm64-v8a"` = Jolla phone.
@@ -54,7 +54,7 @@ is added by the upstream `with-fdroid-autolinking` plugin, so both ABIs coexist.
 
 `.github/workflows/build.yml` builds the APKs from `getpaseo/paseo` (or a fork via the
 `paseo_repo`/`paseo_ref` inputs), signs them with the APK release key, then runs
-fdroidserver to index/sign the repo and pushes `fdroid/repo/` back to `main`. It runs
+fdroidserver to index/sign the repo and pushes `repo/` back to `main`. It runs
 weekly (Mondays 06:00 UTC) and on demand via **Actions → build-paseo-fdroid → Run workflow**.
 
 One-time setup (already applied to this repo):
@@ -70,7 +70,7 @@ back them up; they are the only copies of the signing keys.
 ## The add-repo URL
 
 ```
-https://plotters.github.io/paseo-fdroid/fdroid/repo?fingerprint=C79A09BDBF5A4D710E0DF0BC09CF6E157BA1A23885CF225D6EE72FCED16530AD
+https://plotters.github.io/paseo-fdroid/repo?fingerprint=C79A09BDBF5A4D710E0DF0BC09CF6E157BA1A23885CF225D6EE72FCED16530AD
 ```
 
 (`./scripts/print-url.sh` regenerates it from your keystore.) Opening this URL on an

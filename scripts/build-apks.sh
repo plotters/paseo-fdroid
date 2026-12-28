@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build GMS-free Paseo APKs (one per ABI) from a checkout of a getpaseo/paseo fork
-# and drop them into this repo's fdroid/repo directory.
+# and drop them into this repo's repo directory.
 #
 # Prerequisites: JDK 17+, Android SDK (platform + build-tools + NDK), Node.js 22+.
 #
@@ -33,7 +33,7 @@ for abi in $ABIS; do
   ./gradlew assembleRelease -PreactNativeArchitectures="$abi"
   apk="$(ls app/build/outputs/apk/release/app-"$abi"-release.apk 2>/dev/null || ls app/build/outputs/apk/release/app-release.apk)"
   version_code="$("$AAPT2" dump badging "$apk" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")"
-  dest="$REPO_DIR/fdroid/repo/sh.paseo_${version_code}_${abi}.apk"
+  dest="$REPO_DIR/repo/sh.paseo_${version_code}_${abi}.apk"
   if [ -n "${APK_KEYSTORE:-}" ]; then
     "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME"/build-tools | sort -V | tail -1)/apksigner" sign \
       --ks "$APK_KEYSTORE" --ks-pass "pass:$APK_KEYSTORE_PASS" --key-pass "pass:$APK_KEY_PASS" \
