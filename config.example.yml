@@ -6,12 +6,12 @@
 #     -dname "CN=Paseo F-Droid Repo, OU=Paseo, O=Paseo, C=NL"
 repo_name: "Paseo (GMS-free)"
 repo_icon: fdroid-icon.png
-repo_url: "https://<github-user>.github.io/paseo-fdroid/fdroid/repo"
+repo_url: "https://plotters.github.io/paseo-fdroid/fdroid/repo"
 repo_description: "GMS-free Paseo (sh.paseo) builds for Sailfish OS App Support and de-Googled devices"
 archive_older: 3
 serverwebroot: "."
 keystore: "keystore.p12"
 keystorepass: "<keystore-password>"
-keyalias: "paseo-fdroid"
+repo_keyalias: "paseo-fdroid"
 keypass: "<keystore-password>"
 keydname: "CN=Paseo F-Droid Repo, OU=Paseo, O=Paseo, C=NL"
