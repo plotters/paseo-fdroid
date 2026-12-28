@@ -76,10 +76,15 @@ jobs:
       - name: Strip native debug symbols from release APKs
         working-directory: paseo/packages/app/android
         run: |
-          # debug symbols alone pushed the APKs past GitHub's 100 MB file limit
+          # debug symbols alone pushed the APKs past GitHub's 100 MB file limit;
+          # AGP 9 removed the android.ndk block, so set it via packagingOptions
           cat >> app/build.gradle <<'EOF'
           android {
-            ndk { debugSymbolLevel 'none' }
+            packagingOptions {
+              jniLibs {
+                debugSymbolLevel 'none'
+              }
+            }
           }
           EOF
 
