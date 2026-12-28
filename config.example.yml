@@ -9,7 +9,7 @@ repo_icon: icon.png
 repo_url: "https://plotters.github.io/paseo-fdroid/fdroid/repo"
 repo_description: "GMS-free Paseo (sh.paseo) builds for Sailfish OS App Support and de-Googled devices"
 archive_older: 3
-serverwebroot: "."
+serverwebroot: "fdroid"
 keystore: "keystore.p12"
 keystorepass: "<keystore-password>"
 repo_keyalias: "paseo-fdroid"
