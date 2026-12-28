@@ -51,16 +51,14 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Install Android SDK (cmdline-tools)
+      - name: Install Android SDK packages (runner image ships the SDK)
         run: |
-          export ANDROID_HOME="$HOME/android-sdk"
-          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
-          mkdir -p "$ANDROID_HOME/cmdline-tools"
-          curl -sSL -o /tmp/cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
-          unzip -q /tmp/cmdtools.zip -d "$ANDROID_HOME/cmdline-tools"
-          mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "cmake;3.22.1"
+          # ubuntu-latest presets ANDROID_SDK_ROOT=/usr/local/lib/android/sdk; keep
+          # ANDROID_HOME identical or the React Native gradle plugin aborts the build.
+          echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+          SDKM="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses >/dev/null
+          "$SDKM" "platform-tools" "cmake;3.22.1"
 
       - name: Install JS dependencies and build shared packages
         working-directory: paseo
@@ -83,7 +81,7 @@ jobs:
           NDK_VER=$(grep -hoE 'ndkVersion\s*=\s*"[^"]+"' build.gradle | head -1 | sed 's/.*"\(.*\)"/\1/')
           NDK_VER=${NDK_VER:-27.1.12297006}
           echo "compileSdk=$SDK_VER ndk=$NDK_VER"
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-$SDK_VER" "build-tools;${SDK_VER}.0.0" "ndk;$NDK_VER"
+          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-$SDK_VER" "build-tools;${SDK_VER}.0.0" "ndk;$NDK_VER"
 
       - name: Build and sign one APK per ABI
         working-directory: paseo/packages/app/android
@@ -95,13 +93,13 @@ jobs:
           APK_KEY_PASS: ${{ secrets.APK_KEY_PASS }}
         run: |
           echo "$APK_KEYSTORE_B64" | base64 -d > "$GITHUB_WORKSPACE/paseo-apk.keystore"
-          BT=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)
+          BT=$(ls "$ANDROID_SDK_ROOT/build-tools" | sort -V | tail -1)
           mkdir -p "$GITHUB_WORKSPACE/out"
           for abi in ${ABIS//,/ }; do
             ./gradlew assembleRelease -PreactNativeArchitectures="$abi"
             apk=$(ls app/build/outputs/apk/release/app-"$abi"-release.apk 2>/dev/null || ls app/build/outputs/apk/release/app-release.apk)
-            vc=$("$ANDROID_HOME/build-tools/$BT/aapt2" dump badging "$apk" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")
-            "$ANDROID_HOME/build-tools/$BT/apksigner" sign \
+            vc=$("$ANDROID_SDK_ROOT/build-tools/$BT/aapt2" dump badging "$apk" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")
+            "$ANDROID_SDK_ROOT/build-tools/$BT/apksigner" sign \
               --ks "$GITHUB_WORKSPACE/paseo-apk.keystore" \
               --ks-pass "pass:$APK_KEYSTORE_PASS" \
               --ks-key-alias "$APK_KEY_ALIAS" \
