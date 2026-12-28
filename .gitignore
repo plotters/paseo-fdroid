@@ -1,6 +1,9 @@
 keystore.p12
 .keystore-password
+paseo-apk.keystore
+.apk-keystore-password
 config.yml
+out/
 local.properties
 tmp/
 build/

@@ -1,0 +1,163 @@
+name: build-paseo-fdroid
+
+# Builds GMS-free Paseo APKs from getpaseo/paseo (or a fork), signs them with the
+# APK release key, then indexes and signs the F-Droid repo and pushes fdroid/repo
+# back to main. Runs weekly and on demand (Actions -> build-paseo-fdroid -> Run).
+
+on:
+  workflow_dispatch:
+    inputs:
+      paseo_repo:
+        description: "GitHub repo to build Paseo from (fork or upstream)"
+        default: "getpaseo/paseo"
+        required: false
+      paseo_ref:
+        description: "Branch, tag or SHA to build"
+        default: "main"
+        required: false
+      abis:
+        description: "Comma-separated ABIs: x86_64 (Sailfish emulator), arm64-v8a (Jolla phone)"
+        default: "x86_64,arm64-v8a"
+        required: false
+  schedule:
+    - cron: "0 6 * * 1" # Mondays 06:00 UTC, builds upstream main
+
+permissions:
+  contents: write
+
+env:
+  CI: "1"
+  EXPO_NO_TELEMETRY: "1"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Paseo source
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.paseo_repo || 'getpaseo/paseo' }}
+          ref: ${{ inputs.paseo_ref || 'main' }}
+          path: paseo
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: paseo/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK (cmdline-tools)
+        run: |
+          export ANDROID_HOME="$HOME/android-sdk"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          curl -sSL -o /tmp/cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q /tmp/cmdtools.zip -d "$ANDROID_HOME/cmdline-tools"
+          mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "cmake;3.22.1"
+
+      - name: Install JS dependencies and build shared packages
+        working-directory: paseo
+        run: |
+          npm ci
+          npm run build:app-deps
+
+      - name: Prebuild Android project (GMS-free fdroid profile)
+        working-directory: paseo/packages/app
+        env:
+          PASEO_FDROID_BUILD: "1"
+          APP_VARIANT: "production"
+        run: npx expo prebuild --platform android --clean --non-interactive
+
+      - name: Install platform and NDK required by the generated project
+        working-directory: paseo/packages/app/android
+        run: |
+          SDK_VER=$(grep -hoE 'compileSdkVersion\s*=\s*[0-9]+' build.gradle | grep -oE '[0-9]+' | head -1)
+          SDK_VER=${SDK_VER:-36}
+          NDK_VER=$(grep -hoE 'ndkVersion\s*=\s*"[^"]+"' build.gradle | head -1 | sed 's/.*"\(.*\)"/\1/')
+          NDK_VER=${NDK_VER:-27.1.12297006}
+          echo "compileSdk=$SDK_VER ndk=$NDK_VER"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-$SDK_VER" "build-tools;${SDK_VER}.0.0" "ndk;$NDK_VER"
+
+      - name: Build and sign one APK per ABI
+        working-directory: paseo/packages/app/android
+        env:
+          ABIS: ${{ inputs.abis || 'x86_64,arm64-v8a' }}
+          APK_KEYSTORE_B64: ${{ secrets.APK_KEYSTORE_B64 }}
+          APK_KEYSTORE_PASS: ${{ secrets.APK_KEYSTORE_PASS }}
+          APK_KEY_ALIAS: ${{ secrets.APK_KEY_ALIAS }}
+          APK_KEY_PASS: ${{ secrets.APK_KEY_PASS }}
+        run: |
+          echo "$APK_KEYSTORE_B64" | base64 -d > "$GITHUB_WORKSPACE/paseo-apk.keystore"
+          BT=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          for abi in ${ABIS//,/ }; do
+            ./gradlew assembleRelease -PreactNativeArchitectures="$abi"
+            apk=$(ls app/build/outputs/apk/release/app-"$abi"-release.apk 2>/dev/null || ls app/build/outputs/apk/release/app-release.apk)
+            vc=$("$ANDROID_HOME/build-tools/$BT/aapt2" dump badging "$apk" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")
+            "$ANDROID_HOME/build-tools/$BT/apksigner" sign \
+              --ks "$GITHUB_WORKSPACE/paseo-apk.keystore" \
+              --ks-pass "pass:$APK_KEYSTORE_PASS" \
+              --ks-key-alias "$APK_KEY_ALIAS" \
+              --key-pass "pass:$APK_KEY_PASS" \
+              --out "$GITHUB_WORKSPACE/out/sh.paseo_${vc}_${abi}.apk" "$apk"
+            echo "built sh.paseo_${vc}_${abi}.apk"
+          done
+
+      - name: Upload APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: paseo-apks
+          path: out/*.apk
+          retention-days: 7
+
+  index:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: paseo-apks
+          path: fdroid/repo/
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install fdroidserver
+        run: pip install fdroidserver
+
+      - name: Restore repo signing key and config from secrets
+        env:
+          FDROID_KEYSTORE_B64: ${{ secrets.FDROID_KEYSTORE_B64 }}
+          FDROID_KEYSTORE_PASS: ${{ secrets.FDROID_KEYSTORE_PASS }}
+        run: |
+          echo "$FDROID_KEYSTORE_B64" | base64 -d > keystore.p12
+          sed "s|<keystore-password>|$FDROID_KEYSTORE_PASS|g" config.example.yml > config.yml
+
+      - name: Index and sign the repo
+        run: fdroid update
+
+      - name: Commit and push the index
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add fdroid/repo fdroid/archive
+          git commit -m "chore: update F-Droid repo index [skip ci]" || echo "nothing to commit"
+          git push
+
+      - name: Print the add-repo URL
+        run: ./scripts/print-url.sh

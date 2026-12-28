@@ -50,6 +50,23 @@ PASEO_SRC=/path/to/your/paseo-fork ./scripts/build-apks.sh        # x86_64 + arm
 APK names are `sh.paseo_<versionCode>_<abi>.apk`; the per-ABI versionCode suffix
 is added by the upstream `with-fdroid-autolinking` plugin, so both ABIs coexist.
 
+## Building with GitHub Actions (CI)
+
+`.github/workflows/build.yml` builds the APKs from `getpaseo/paseo` (or a fork via the
+`paseo_repo`/`paseo_ref` inputs), signs them with the APK release key, then runs
+fdroidserver to index/sign the repo and pushes `fdroid/repo/` back to `main`. It runs
+weekly (Mondays 06:00 UTC) and on demand via **Actions → build-paseo-fdroid → Run workflow**.
+
+One-time setup (already applied to this repo):
+
+- Secrets: `FDROID_KEYSTORE_B64` + `FDROID_KEYSTORE_PASS` (repo index signing key),
+  `APK_KEYSTORE_B64` + `APK_KEYSTORE_PASS` + `APK_KEY_ALIAS` + `APK_KEY_PASS`
+  (APK release key — keep it forever, or F-Droid clients will refuse updates).
+- Repo setting: Actions workflow permissions = read/write.
+
+Both keystores also exist locally (`keystore.p12`, `paseo-apk.keystore`, both gitignored) —
+back them up; they are the only copies of the signing keys.
+
 ## The add-repo URL
 
 ```
