@@ -10,4 +10,3 @@ build/
 srclibs/
 logs/
 *.log
-fdroid/archive/
