@@ -1,0 +1,17 @@
+# Copy this file to config.yml and fill in the values.
+# config.yml, keystore.p12 and .keystore-password are gitignored — never commit them.
+# Generate the keystore once with:
+#   keytool -genkeypair -keystore keystore.p12 -storetype PKCS12 -alias paseo-fdroid \
+#     -keyalg RSA -keysize 4096 -validity 36500 -storepass <pw> -keypass <pw> \
+#     -dname "CN=Paseo F-Droid Repo, OU=Paseo, O=Paseo, C=NL"
+repo_name: "Paseo (GMS-free)"
+repo_icon: fdroid-icon.png
+repo_url: "https://<github-user>.github.io/paseo-fdroid/fdroid/repo"
+repo_description: "GMS-free Paseo (sh.paseo) builds for Sailfish OS App Support and de-Googled devices"
+archive_older: 3
+serverwebroot: "."
+keystore: "keystore.p12"
+keystorepass: "<keystore-password>"
+keyalias: "paseo-fdroid"
+keypass: "<keystore-password>"
+keydname: "CN=Paseo F-Droid Repo, OU=Paseo, O=Paseo, C=NL"

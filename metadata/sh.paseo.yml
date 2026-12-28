@@ -1,0 +1,22 @@
+Categories:
+  - Development
+  - Internet
+License: Apache-2.0
+Summary: Orchestrate coding agents from your phone (GMS-free build)
+Description: |-
+  Paseo runs and supervises coding agents (Claude Code, Codex, OpenCode, Pi, ...)
+  from your phone, talking to a Paseo daemon over WebSocket (LAN, Tailscale,
+  relay, or SSH tunnel).
+
+  This is the GMS-free build (PASEO_FDROID_BUILD=1): expo-notifications/FCM,
+  expo-camera and the dev-client modules are excluded and no google-services.json
+  is used, so the app does not crash on devices without Google Play services. It
+  runs on Sailfish OS App Support (Alien Dalvik), F-Droid devices and other
+  de-Googled Android environments.
+
+  Note: without Google Play services there is no background push; while the app
+  is running you get live updates over the daemon WebSocket subscription.
+WebSite: https://paseo.sh
+SourceCode: https://github.com/getpaseo/paseo
+IssueTracker: https://github.com/getpaseo/paseo/issues
+AuthorName: Mohamed Boudra

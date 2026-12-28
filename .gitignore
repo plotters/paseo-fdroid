@@ -1,0 +1,10 @@
+keystore.p12
+.keystore-password
+config.yml
+local.properties
+tmp/
+build/
+srclibs/
+logs/
+*.log
+fdroid/archive/
