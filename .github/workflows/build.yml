@@ -32,6 +32,14 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # metro.config.cjs reads PASEO_FDROID_BUILD at bundle time to stub
+      # expo-notifications/expo-camera (src/fdroid/*); app.config.js reads it at
+      # prebuild time for extra.fdroidBuild and the autolinking excludes. Without it
+      # on the gradle/metro step the bundle still requires ExpoPushTokenManager and
+      # crashes at startup with "Cannot find native module".
+      PASEO_FDROID_BUILD: "1"
+      APP_VARIANT: "production"
     steps:
       - name: Checkout Paseo source
         uses: actions/checkout@v7
@@ -68,9 +76,6 @@ jobs:
 
       - name: Prebuild Android project (GMS-free fdroid profile)
         working-directory: paseo/packages/app
-        env:
-          PASEO_FDROID_BUILD: "1"
-          APP_VARIANT: "production"
         run: npx expo prebuild --platform android --clean --non-interactive
 
       - name: Install platform and NDK required by the generated project
