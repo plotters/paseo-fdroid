@@ -141,8 +141,9 @@ jobs:
               -Pandroid.enableMinifyInReleaseBuilds=true \
               -Pandroid.enableShrinkResourcesInReleaseBuilds=true \
               --parallel
+            # reactNativeArchitectures sets abiFilters: the single app-release.apk
+            # contains only this ABI's libs, so name the output by the loop variable
             apk=$(ls app/build/outputs/apk/release/app-"$abi"-release.apk 2>/dev/null || ls app/build/outputs/apk/release/app-release.apk)
-            abi=$(basename "$apk" | sed -E 's/^app-(.+)-release\.apk$/\1/; s/^app-release\.apk$/universal/')
             vc=$("$ANDROID_SDK_ROOT/build-tools/$BT/aapt2" dump badging "$apk" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")
             out="$GITHUB_WORKSPACE/out/sh.paseo_${vc}_${abi}.apk"
             "$ANDROID_SDK_ROOT/build-tools/$BT/apksigner" sign \
