@@ -44,8 +44,8 @@ jobs:
       - name: Checkout Paseo source
         uses: actions/checkout@v7
         with:
-          repository: ${{ inputs.paseo_repo || 'getpaseo/paseo' }}
-          ref: ${{ inputs.paseo_ref || 'main' }}
+          repository: ${{ inputs.paseo_repo || 'plotters/paseo' }}
+          ref: ${{ inputs.paseo_ref || 'fdroid-camera' }}
           path: paseo
 
       - uses: actions/setup-node@v7
