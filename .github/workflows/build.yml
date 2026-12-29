@@ -83,6 +83,10 @@ jobs:
           # npm ci wipes node_modules, so only run it on a cache miss
           if [ "${{ steps.npm-cache.outputs.cache-hit }}" != "true" ]; then
             npm ci
+          else
+            # cache hit skips npm ci, but the enriched-markdown postinstall that
+            # fetches tree-sitter grammars must still run or the gradle build fails
+            npm rebuild react-native-enriched-markdown
           fi
           npm run build:app-deps
 
