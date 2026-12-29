@@ -159,6 +159,7 @@ jobs:
           # fdroidserver's v2 index expects the icon at <repo>/icons/icon.png and
           # <archive>/icons/icon.png
           mkdir -p repo/icons archive/icons
+          cp fdroid-icon.png repo/icon.png
           cp fdroid-icon.png repo/icons/icon.png
           cp fdroid-icon.png archive/icons/icon.png
           fdroid update
@@ -170,7 +171,9 @@ jobs:
           git add repo
           git add archive 2>/dev/null || true
           git commit -m "chore: update F-Droid repo index [skip ci]" || echo "nothing to commit"
+          git pull --rebase
           git push
+
 
       - name: Print the add-repo URL
         run: ./scripts/print-url.sh
