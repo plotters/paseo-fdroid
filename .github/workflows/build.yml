@@ -9,11 +9,11 @@ on:
     inputs:
       paseo_repo:
         description: "GitHub repo to build Paseo from (fork or upstream)"
-        default: "getpaseo/paseo"
+        default: "plotters/paseo"
         required: false
       paseo_ref:
         description: "Branch, tag or SHA to build"
-        default: "main"
+        default: "fdroid-camera"
         required: false
       abis:
         description: "Comma-separated ABIs: x86_64 (Sailfish emulator), arm64-v8a (Jolla phone)"
