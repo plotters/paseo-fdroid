@@ -80,6 +80,8 @@ fingerprint matches.
 
 ## Installing on Sailfish OS
 
+F-Droid can also be installed via the Jolla App Store. In most cases step 1 is not needed!
+
 1. Install the F-Droid client itself under App Support (it needs no GMS). Download
    `F-Droid.apk` from <https://f-droid.org> in the Sailfish browser, then on the phone:
    `devel-su pkcon install-local /path/to/F-Droid.apk`
