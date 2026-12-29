@@ -181,4 +181,6 @@ jobs:
 
 
       - name: Print the add-repo URL
+        env:
+          FDROID_KEYSTORE_PASS: ${{ secrets.FDROID_KEYSTORE_PASS }}
         run: ./scripts/print-url.sh
